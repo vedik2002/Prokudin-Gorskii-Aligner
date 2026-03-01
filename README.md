@@ -1,6 +1,5 @@
 # Prokudin-Gorskii Color Image Reconstruction
 
-**COMS 4732 – Computer Vision | Assignment 1**
 
 This project implements an automated system for reconstructing color images from the digitized glass plate negatives of **Sergei Mikhailovich Prokudin-Gorskii (1863–1944)**.
 
@@ -124,4 +123,5 @@ Image data courtesy of the
 **Library of Congress – Prokudin-Gorskii Collection**
 
 ---
+
 
