@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Historical Reconstruction: Aligning the Prokudin-Gorskii Collection</title>
+    <style>
+        :root { --primary: #2c3e50; --accent: #e67e22; --bg: #fdfdfd; }
+        body { font-family: 'Segoe UI', Roboto, Helvetica, sans-serif; line-height: 1.8; color: #333; max-width: 1200px; margin: 0 auto; padding: 40px 20px; background: var(--bg); }
+        header { text-align: center; padding: 60px 0; border-bottom: 2px solid #eee; margin-bottom: 40px; }
+        h1 { font-size: 3em; color: var(--primary); margin-bottom: 10px; }
+        .author-meta { color: #7f8c8d; font-size: 1.1em; }
+        
+        h2 { font-size: 2.2em; color: var(--primary); margin-top: 60px; border-left: 10px solid var(--accent); padding-left: 20px; }
+        h3 { color: var(--primary); margin-top: 30px; border-bottom: 1px solid #ddd; padding-bottom: 5px; }
+        
+        .blog-box { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.05); margin-bottom: 40px; }
+        .gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 25px; margin: 30px 0; }
+        .image-card { background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #eee; text-align: center; }
+        .image-card img { width: 100%; border-radius: 4px; }
+        .caption { font-weight: bold; margin-top: 10px; display: block; color: var(--primary); }
+        
+        .comparison-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; text-align: center; }
+        code { background: #f0f0f0; padding: 3px 6px; border-radius: 4px; font-family: 'Courier New', Courier, monospace; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #eee; padding: 12px; text-align: center; }
+        th { background: var(--primary); color: white; }
+        tr:nth-child(even) { background: #f9f9f9; }
+
+        .feature-tag { display: inline-block; background: var(--accent); color: white; padding: 2px 8px; border-radius: 12px; font-size: 0.8em; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <p style="text-align:center; font-size:1.2em; color:#7f8c8d; margin-bottom:5px;">
+        Vedik Agarwal | University ID: VA2565
+    </p>
+    <h1>The Prokudin-Gorskii Restoration</h1>
+    <p class="author-meta">Computational Photography: Project 1</p>
+</header>
+
+<div class="blog-box">
+    <h2>I. The Challenge</h2>
+    <p>Sergei Mikhailovich Prokudin-Gorskii was a pioneer who captured the Russian Empire using three separate glass plate negatives (Blue, Green, and Red filters). Because these were taken sequentially, they aren't perfectly aligned. My task was to write a program that automatically stacks these channels to create a single color image, even when files are hundreds of megabytes in size.</p>
+</div>
+
+<div class="blog-box">
+    <h2>II. How the Algorithm Works</h2>
+    <p>The code follows a structured pipeline to ensure speed and accuracy:</p>
+    <ol>
+        <li><b>Preprocessing & Sobel Gradients:</b> Instead of aligning raw pixels, I use <code>cv2.Sobel</code> to find the <i>magnitude of edges</i>. This is critical because colors change across channels (e.g. the Emir's blue robe is bright in the Blue channel but dark in Red), but object outlines stay consistent.</li>
+        <li><b>The Search Metric:</b> I implemented <b>Normalized Cross-Correlation (NCC)</b> and <b>L2 Distance</b>. NCC works by calculating the dot product of normalized image vectors, making it robust to exposure differences between plates.</li>
+        <li><b>Recursive Pyramid:</b> For large <code>.tif</code> files, a standard search is too slow. I built a recursive pyramid that downsamples the image. It finds the "best guess" at the coarsest scale and refines it at each higher resolution level.</li>
+    </ol>
+</div>
+
+<h2>III. Single-Scale Results & Metric Comparison</h2>
+<p>On these low-resolution JPEGs, we compare the L2 and NCC metrics. While both succeed here, NCC generally provides better robustness to brightness shifts.</p>
+
+<div class="comparison-grid">
+    <div class="image-card">
+        <div class="feature-tag">Metric: L2</div>
+        <img src="output/cathedral_single_l2.jpg">
+        <span class="caption">Cathedral (L2)</span>
+    </div>
+    <div class="image-card"> 
+        <div class="feature-tag">Metric: NCC</div>
+        <img src="output/cathedral_single_ncc.jpg">
+        <span class="caption">Cathedral (NCC)</span>
+    </div>
+    <div class="image-card">
+        <div class="feature-tag">Metric: L2</div>
+        <img src="output/monastery_single_l2.jpg">
+        <span class="caption">Monastery (L2)</span>
+    </div>
+    <div class="image-card">
+        <div class="feature-tag">Metric: NCC</div>
+        <img src="output/monastery_single_ncc.jpg">
+        <span class="caption">Monastery (NCC)</span>
+    </div>
+    <div class="image-card">
+        <div class="feature-tag">Metric: L2</div>
+        <img src="output/tobolsk_single_l2.jpg">
+        <span class="caption">Tobolsk (L2)</span>
+    </div>
+    <div class="image-card">
+        <div class="feature-tag">Metric: NCC</div>
+        <img src="output/tobolsk_single_ncc.jpg">
+        <span class="caption">Tobolsk (NCC)</span>
+    </div>
+</div>
+
+<table>
+    <tr>
+        <th>Filename</th>
+        <th>Green Offset (dx, dy)</th>
+        <th>Red Offset (dx, dy)</th>
+    </tr>
+    <tr><td>cathedral.jpg</td><td>(2, 5)</td><td>(3, 12)</td></tr>
+    <tr><td>monastery.jpg</td><td>(2, -3)</td><td>(2, 3)</td></tr>
+    <tr><td>tobolsk.jpg</td><td>(3, 3)</td><td>(3, 6)</td></tr>
+</table>
+
+<h2>IV. The High-Resolution Gallery</h2>
+<p>The following high-resolution TIFF images utilize the <b>Multi-Scale Pyramid</b> algorithm. This allows the program to find large offsets (often >100 pixels) that a single-scale search would miss.</p>
+
+<div class="gallery">
+    <div class="image-card"><img src="output/cathedral_pyramid_ncc.jpg"><span class="caption">Cathedral</span></div>
+    <div class="image-card"><img src="output/monastery_pyramid_ncc.jpg"><span class="caption">Monastery</span></div>
+    <div class="image-card"><img src="output/tobolsk_pyramid_ncc.jpg"><span class="caption">Tobolsk</span></div>
+    <div class="image-card"><img src="output/church_pyramid_ncc.jpg"><span class="caption">Church</span></div>
+    <div class="image-card"><img src="output/emir_pyramid_ncc.jpg"><span class="caption">The Emir of Bukhara</span></div>
+    <div class="image-card"><img src="output/harvesters_pyramid_ncc.jpg"><span class="caption">Harvesters</span></div>
+    <div class="image-card"><img src="output/icon_pyramid_ncc.jpg"><span class="caption">Icon</span></div>
+    <div class="image-card"><img src="output/italil_pyramid_ncc.jpg"><span class="caption">Italian Landscape</span></div>
+    <div class="image-card"><img src="output/lastochikino_pyramid_ncc.jpg"><span class="caption">Lastochkino</span></div>
+    <div class="image-card"><img src="output/lugano_pyramid_ncc.jpg"><span class="caption">Lugano</span></div>
+    <div class="image-card"><img src="output/melons_pyramid_ncc.jpg"><span class="caption">Melon Seller</span></div>
+    <div class="image-card"><img src="output/self_portrait_pyramid_ncc.jpg"><span class="caption">Self Portrait</span></div>
+    <div class="image-card"><img src="output/siren_pyramid_ncc.jpg"><span class="caption">Lilacs (Siren)</span></div>
+    <div class="image-card"><img src="output/three_generations_pyramid_ncc.jpg"><span class="caption">Three Generations</span></div>
+</div>
+
+<table>
+    <tr>
+        <th>Filename</th>
+        <th>Green Offset (dx, dy)</th>
+        <th>Red Offset (dx, dy)</th>
+    </tr>
+    <tr><td>church.tif</td><td>(4, 25)</td><td>(-4, 58)</td></tr>
+    <tr><td>emir.tif</td><td>(24, 49)</td><td>(40, 107)</td></tr>
+    <tr><td>harvesters.tif</td><td>(17, 60)</td><td>(14, 124)</td></tr>
+    <tr><td>icon.tif</td><td>(17, 42)</td><td>(23, 90)</td></tr>
+    <tr><td>italil.tif</td><td>(22, 38)</td><td>(36, 77)</td></tr>
+    <tr><td>lastochikino.tif</td><td>(-2, -3)</td><td>(-8, 76)</td></tr>
+    <tr><td>lugano.tif</td><td>(-17, 41)</td><td>(-29, 92)</td></tr>
+    <tr><td>melons.tif</td><td>(10, 80)</td><td>(13, 177)</td></tr>
+    <tr><td>self_portrait.tif</td><td>(24, 78)</td><td>(37, 176)</td></tr>
+    <tr><td>three_generations.tif</td><td>(12, 53)</td><td>(9, 111)</td></tr>
+</table>
+
+<h2>V. Library of Congress: Custom Downloads</h2>
+<p>I selected these three images from the Prokudin-Gorskii collection to further test the robustness of the Sobel-edge pyramid implementation.</p>
+
+<div class="gallery">
+    <div class="image-card"><img src="output/master-pnp-prok-00100-00163a_pyramid_ncc.jpg"><span class="caption">LoC ID 00163a</span></div>
+    <div class="image-card"><img src="output/master-pnp-prok-00100-00167a_pyramid_ncc.jpg"><span class="caption">LoC ID 00167a</span></div>
+    <div class="image-card"><img src="output/master-pnp-prok-00100-00178a_pyramid_ncc.jpg"><span class="caption">LoC ID 00178a</span></div>
+</div>
+
+<table>
+    <tr>
+        <th>Filename</th>
+        <th>Green Offset (dx, dy)</th>
+        <th>Red Offset (dx, dy)</th>
+    </tr>
+    <tr><td>master-pnp-prok-00100-00163a.tif</td><td>(9, -23)</td><td>(11, -34)</td></tr>
+    <tr><td>master-pnp-prok-00100-00167a.tif</td><td>(-5, 25)</td><td>(-12, 102)</td></tr>
+    <tr><td>master-pnp-prok-00100-00178a.tif</td><td>(27, 21)</td><td>(53, 110)</td></tr>
+</table>
+
+<div class="blog-box">
+    <h2>VI. Bells & Whistles: Why Sobel?</h2>
+    <p>The "Emir" image is the ultimate test. In the blue channel, his robe is bright; in the red channel, it is extremely dark. A standard pixel-based NCC would fail to align these. By using <b>Sobel Gradients</b>, I convert the image into an edge-map. The algorithm then aligns the <i>structural edges</i> rather than raw pixel intensities, leading to a successful reconstruction.</p>
+</div>
+
+<div class="blog-box">
+    <h2>VII. Failure Analysis</h2>
+    <p>Minor color "fringing" can still be observed in areas with motion, such as moving water or blowing leaves. This is not a failure of the alignment algorithm, but a physical limitation of the original capture process where subjects moved in the seconds between filter swaps.</p>
+</div>
+
+</body>
+</html>
